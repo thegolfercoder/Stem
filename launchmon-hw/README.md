@@ -5,7 +5,7 @@ made of **two physically separate units** that talk only over Bluetooth LE:
 
 | Unit | What it is | Measures |
 |---|---|---|
-| **Ground radar unit** | Infineon BGT24LTR11 24 GHz I/Q Doppler radar, LM358 pre-amp, ESP32-C3, 1500 mAh LiPo, TP4056 charger, MT3608 boost at 5 V, slide switch, status LED, in a 96 x 64 x 21 mm case shaped like a MagSafe battery pack. Stands behind the ball. | Radial ball and club speed (on-device preview), raw I/Q captures for launchmon-py |
+| **Ground radar unit** | Infineon BGT24LTR11 24 GHz I/Q Doppler radar, LM358 pre-amp, ESP32-WROOM-32 DevKit, 1500 mAh LiPo, TP4056 charger, MT3608 boost at 5 V, slide switch, status LED, in a 96 x 64 x 24 mm case shaped like a MagSafe battery pack. Stands behind the ball. | Radial ball and club speed (on-device preview), raw I/Q captures for launchmon-py |
 | **Shaft motion pod** | Adafruit LSM6DS3TR-C / LSM6DSOX IMU, ESP32-C3, 100-150 mAh LiPo, micro charger, in a 33.5 x 26 x 14 mm pod that clips onto a 13 mm shaft | Raw 6-axis motion at 1.66 kHz, streamed per swing |
 
 State: **designed, rendered and syntax-checked; not built.** Nothing here has
@@ -86,15 +86,16 @@ supports (`cad/stl/print_report.txt`), and Bambu Lab plates are in `cad/bambu/`.
 ## Where it departs from the brief, and why
 
 - **The ground unit stands on its long edge.** A 25.4 mm radar window cannot fit
-  in a 21 mm face, so the window is in the 96 x 64 face and the unit stands
-  upright behind the ball. Standing on a 21 mm edge it tips over easily, so it
+  in a 24 mm face, so the window is in the 96 x 64 face and the unit stands
+  upright behind the ball. Standing on a 24 mm edge it tips over easily, so it
   stands in a dock.
 - **The MT3608 sits on the lid, behind the cell.** The cell, the TP4056 and the
   MT3608 do not fit side by side in a 91 mm interior with R9.6 corners while
   leaving room for the radar. All three are still in the lower cavity; the
   MT3608 is in the layer behind the cell.
-- **The ESP32-C3 SuperMini has no mounting holes.** Its "M2 standoffs" take two
-  printed clamp tabs, and the USB end hooks under two fixed lips.
+- **The ESP32 DevKit is held by its edges, not screwed through.** It stands on
+  end on the lid between two rails, its USB end under two fixed lips and its
+  antenna end under two printed clamp tabs on M2 standoffs.
 - **The IMU pocket is 25.4 x 17.8 mm, not 18 x 18.** That is the size of the
   Adafruit boards named in the brief. An 18 x 18 pocket would not take them.
 - **The pod needs the IMU's STEMMA QT sockets removed** to keep the 14 mm
@@ -156,7 +157,7 @@ Each of these is also explained where it happens, in the CAD and the docs.
 | Radar window: 1.0 mm radome, 15° tilt, module parallel behind it | Confirmed on a rendered cutaway |
 | Printed-part cost | Estimated from the STLs (`cost_report.py`): 91 g, 5.3 h, $4.15 a kit on your own printer, $10.29 at $1.50/h (over $10 by $0.29: the deeper case for the ESP32 DevKit). Not yet sliced |
 | Firmware: C++ syntax, `-Wall -Wextra` | Clean, against stub headers: ground 0.6 (ESP32 DevKit), pod 0.3 (see `firmware/README.md` for what that does not prove) |
-| Part sizes against datasheets and listings | Reviewed in [docs/hardware_review.md](docs/hardware_review.md); sellers disagree on several, so **measure before printing**: the 1500 mAh cell (up to 52 x 34.5 x 8.3 mm), TP4056 length and board thickness, MT3608 overall height (at most 8 mm), the slide switch and its lever, the radar module, the SuperMini's board thickness, and the pod's cell with its protection PCB (up to about 22 mm) and charger board (build instructions, section 0) |
+| Part sizes against datasheets and listings | Reviewed in [docs/hardware_review.md](docs/hardware_review.md); sellers disagree on several, so **measure before printing**: the 1500 mAh cell (up to 52 x 34.5 x 8.3 mm), TP4056 length and board thickness, MT3608 overall height (at most 8 mm), the slide switch and its lever, the radar module, the ESP32 DevKit (size, pin rows and tallest part; no pin headers), the pod SuperMini's board thickness, and the pod's cell with its protection PCB (up to about 22 mm) and charger board (build instructions, section 0) |
 | I/Q skew-correction arithmetic | Checked on synthetic tones: about 62 dB image rejection |
 | Compiled for the ESP32 (ground) and ESP32-C3 (pod) | **No** |
 | Printed, assembled, run | **No** |

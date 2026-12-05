@@ -59,7 +59,7 @@ without it.
 | slide switch, common | MT3608 **VIN+** | The switch cuts everything after the TP4056 |
 | TP4056 **OUT-** | **GND rail**, MT3608 **VIN-** and **VOUT-** | One ground for everything |
 | MT3608 **VOUT+** (5.0 V) | **5 V rail**: the DevKit's **VIN** pin (the SuperMini's 5V pin before 2026-11-26), and the radar module's 5 V pin (1.3) | |
-| DevKit **3V3** pin (SuperMini **3V3** before) | Pre-amp V+ (LM358 pin 8), bias divider (1.4), radar **VCC** if the module is 3.3 V only (1.3) | The SuperMini's regulator makes 3.3 V from its 5V pin and supplies the whole analogue side |
+| DevKit **3V3** pin (SuperMini **3V3** before) | Pre-amp V+ (LM358 pin 8), bias divider (1.4), radar **VCC** if the module is 3.3 V only (1.3) | The DevKit's regulator makes 3.3 V from its VIN pin and supplies the whole analogue side |
 
 How it behaves:
 

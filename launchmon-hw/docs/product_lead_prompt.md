@@ -14,7 +14,7 @@ their fits, their print files and the scenes and renders that show them.
 ## The product
 
 - **Ground radar unit** (`launchmon-hw/cad/script_ground_radar.scad`). A
-  96 x 64 x 21 mm R12 case standing on its long edge. It has a smoked radome
+  96 x 64 x 24 mm R12 case standing on its long edge. It has a smoked radome
   over a BGT24LTR11 24 GHz Doppler radar, tilted 15°. It sits in a dock base.
   Behind it is a flat lid, a slim spine with a 46 mm pull-up slide, a swivel
   (±25° in 5° steps, 20° by default) and a round 60 mm MagSafe head. The head
@@ -30,9 +30,10 @@ their fits, their print files and the scenes and renders that show them.
 ## Owner decisions: never undo these
 
 1. **Original parts only.**
-   - Ground: BGT24LTR11, ESP32-C3 SuperMini, **LM358 pre-amp (kept, 2026-11-09)**,
-     3.7 V 1500 mAh LiPo, TP4056 USB-C, MT3608 at 5 V, M2x6 screws, SPST slide
-     switch, 5 mm LED.
+   - Ground: BGT24LTR11, **ESP32-WROOM-32 DevKit** (30 pins, CH340, USB-C, no
+     pin headers; owner, 2026-11-26, in place of the SuperMini: backlog W),
+     **LM358 pre-amp (kept, 2026-11-09)**, 3.7 V 1500 mAh LiPo, TP4056 USB-C,
+     MT3608 at 5 V, M2x6 screws, SPST slide switch, 5 mm LED.
    - Pod: Adafruit LSM6DS3TR-C / LSM6DSOX, ESP32-C3 SuperMini, 100-150 mAh LiPo,
      micro charger.
    - The one addition is the pod Schottky P5 (unavoidable).
@@ -53,6 +54,9 @@ their fits, their print files and the scenes and renders that show them.
 
 - **Budget.** Printed parts cost at most **$10.00 a kit** at the print-farm
   rate, as `cad/stl/cost_report.txt` reports it. The retail target is $80-100.
+  This build is $10.29 since the DevKit made the case deeper; the owner prints
+  it themself and accepted that (2026-11-26). $10 stays the target for a sold
+  kit, so a change that saves filament or print time is welcome.
   Alternative parts (the clamp head and jaw, the coupons) are listed outside the
   kit total.
 - **Fits.** The fit report (`cad/stl/fit_report.txt`, echoed by `chk()`) has

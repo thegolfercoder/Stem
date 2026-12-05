@@ -12,14 +12,22 @@ import numpy as np
 
 STL = Path(sys.argv[1]); OUT = Path(sys.argv[2])
 BED, GAP = 256.0, 8.0
+WELD_MM = 1e-3  # check_print.py's weld, so each plate holds the mesh the print audit passed
 
 def load(name):
     d = (STL / name).read_bytes(); n = struct.unpack_from('<I', d, 80)[0]
     tri = np.frombuffer(d, dtype=np.dtype([('n','<f4',3),('v','<f4',(3,3)),('a','<u2')]), count=n, offset=84)['v'].astype(np.float64)
-    v, idx = np.unique(np.round(tri.reshape(-1, 3), 5), axis=0, return_inverse=True)
+    # OpenSCAD leaves sliver facets whose corners lie under a micron apart. Welded any
+    # finer than this, a sliver stays and its edge is shared by four facets (the pod
+    # lid's plate had two such edges); on the 1 um grid it collapses and is dropped.
+    q, idx = np.unique(np.round(tri.reshape(-1, 3) / WELD_MM).astype(np.int64), axis=0, return_inverse=True)
+    v = q * WELD_MM
     f = idx.reshape(-1, 3)
     f = f[(f[:,0]!=f[:,1]) & (f[:,1]!=f[:,2]) & (f[:,0]!=f[:,2])]
-    v = v - [v[:,0].min(), v[:,1].min(), v[:,2].min()]
+    _, cnt = np.unique(np.sort(np.concatenate([f[:,[0,1]], f[:,[1,2]], f[:,[2,0]]]), axis=1), axis=0, return_counts=True)
+    if (cnt != 2).any():
+        raise SystemExit(f'{name}: {int((cnt != 2).sum())} edges not shared by exactly two facets (not a closed solid); see check_print.py')
+    v = v - v.min(0)
     return v, f
 
 def pack(items):
