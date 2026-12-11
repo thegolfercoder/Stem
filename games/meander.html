@@ -130,6 +130,8 @@ body.racing #race{display:block}
 #resTable{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:15px}
 #resTable td{padding:7px 4px;border-top:1px solid var(--line)}
 #resTable td:first-child{width:30px;font-weight:800}
+#resTable small,#tags span em{font-style:normal;font-weight:400;color:var(--mut);margin-left:6px;font-size:12px}
+#tags span em{font-size:11px}
 #resTable td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 #resTable tr.me{font-weight:800;background:rgba(255,255,255,.06)}
 #resTable i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:9px}
@@ -832,7 +834,8 @@ function newRacer(o){
   return Object.assign({x:0,z:0,y:0,yaw:0,v:0,kap:0,steer:0,ri:0,lat:0,roadD:0,prog:0,pitch:0,roll:0,yr:0,acc:0,rpm:900,thr:0,brk:0,onRoad:true,
     dist:0,lean:0,dip:0,boost:1,boosting:false,boostOn:false,draft:0,model:null,veh:0,paint:0,name:'You',lane:LANE,fin:-1,stuck:0,skill:1,corner:.72,
     vmul:1,delay:0,laneT:0,boostUse:false,wallCD:0,tag:null,dot:null,isPlayer:false,
-    gear:0,shiftT:0,slip:0,scrapeT:0,scrX:0,scrZ:0,launch:0,spin:0,skw:null},o);
+    gear:0,shiftT:0,slip:0,scrapeT:0,scrX:0,scrZ:0,launch:0,spin:0,skw:null,
+    trait:'steady',oops:null,oopsT:0,oopsLane:0,defT:0,defMove:0,defCD:0,inZone:false},o);
 }
 const car=newRacer({isPlayer:true,veh:S.veh,paint:S.paint});
 let rivals=[],auto=true,started=false,paused=false;
@@ -954,7 +957,7 @@ function poseCar(c,dt){
 }
 function resetToRoad(){trackRoad(car);placeOn(car,car.ri,race.state!=='none'?clamp(car.lat,-LANE,LANE):LANE,false);camS.snap=true}
 // Pure pursuit for the line, braking-distance planning for the speed
-function aiInputs(c,lane,corner,brake,vcap,boostUse,block){
+function aiInputs(c,lane,corner,brake,vcap,boostUse,block,eager){
   const st=VEH[S.veh].stats,i=c.ri,v=Math.max(c.v,3);
   const p=P[Math.min(i+Math.round((6+v*.55)/DS),P.length-1)];
   const tx=p.x-Math.cos(p.th)*lane,tz=p.z+Math.sin(p.th)*lane,dx=tx-c.x,dz=tz-c.z;
@@ -965,14 +968,16 @@ function aiInputs(c,lane,corner,brake,vcap,boostUse,block){
   for(let j=i;j<=end;j++){const k=Math.abs(P[j].k);if(k<1e-5)continue;const va2=lat/k+2*brake*(j-i)*DS;if(va2<vt*vt)vt=Math.sqrt(va2)}
   if(block)vt=Math.min(vt,block.v+(block.gap-9)*.6);
   if(c.boostOn){if(c.boost<.08||vt<c.v+2||!c.onRoad)c.boostOn=false}
-  else if(boostUse&&vt>c.v+6&&c.boost>.6&&c.onRoad)c.boostOn=true;
+  else if(boostUse&&vt>c.v+(eager?3:6)&&c.boost>(eager?.3:.6)&&c.onRoad)c.boostOn=true;
   const mb=Math.min(1,brake/16+clamp((c.v-vt-3)*.1,0,1));
   return {thr:clamp((vt-c.v)*.5,0,1),brk:clamp((c.v-vt)*.3-.05,0,mb),kappa,boost:c.boostOn};
 }
 
 /* ---------------- race ---------------- */
 const RACE_D={sprint:4000,gp:8000,endurance:16000},RACE_N={sprint:'Sprint',gp:'Grand tour',endurance:'Long haul'};
-const DIFF={easy:{sk:[.78,.9],corner:.58,boost:false,name:'Relaxed'},normal:{sk:[.86,.98],corner:.7,boost:true,name:'Even'},hard:{sk:[.96,1.04],corner:.82,boost:true,name:'Fierce'}};
+const DIFF={easy:{sk:[.78,.9],corner:.58,boost:false,name:'Relaxed',oops:.08,def:.1},normal:{sk:[.86,.98],corner:.7,boost:true,name:'Even',oops:.045,def:.2},hard:{sk:[.95,1.02],corner:.8,boost:true,name:'Fierce',oops:.02,def:.2}};
+// how each rival drives: shown on its name tag and in the results
+const TRAITS={late:{name:'late braker',brake:16,oops:1.6},def:{name:'defender',def:.6,oops:1},boost:{name:'boost-happy',eager:true,oops:1},steady:{name:'steady',corner:.98,oops:.3,calm:true}};
 const NAMES=['Juno Park','Ines Calder','Rafe Moreau','Tomi Varga','Dara Quist','Ola Benn','Kit Mercer','Noor Haddad','Sven Lowe','Mae Okafor'];
 const race={state:'none',t:0,cd:0,lastN:4,startI:620,startS:0,finishI:0,finishS:0,len:8000,order:[],gantries:[],place:0,resT:0,resR:0,resOpen:false,cdHide:0,newBest:false,ww:0,firstHint:false};
 const raceLive=()=>race.state==='loading'||race.state==='countdown'||race.state==='running';
@@ -1016,14 +1021,16 @@ function startRace(){
     const q=rr(),r=newRacer({name:names[k],veh:Math.floor(rr()*3),paint:paints[k],skill:lerp(D.sk[0],D.sk[1],q),corner:D.corner*(.88+q*.16+rr()*.06),delay:.15+(1-q)*.6+rr()*.35,boostUse:D.boost});
     r.model=buildCar(r.veh,PAINTS[r.paint],false);scene.add(r.model.root);rivals.push(r);
   }
+  const tk=shuffle(['late','def','boost','steady',['late','def','boost','steady'][rr()*4|0]],rr);
+  rivals.forEach((r,k)=>{const T=TRAITS[tk[k]];r.trait=tk[k];r.corner*=T.corner||1;r.boostUse=D.boost||!!T.eager});
   rivals.sort((a,b)=>b.skill-a.skill);
   const grid=[...rivals,car];
   grid.forEach((c,k)=>{
     const lane=k&1?LANE:-LANE;placeOn(c,race.startI-4-(k>>1)*5,lane,false);
-    Object.assign(c,{lane,fin:-1,boost:1,boostOn:false,draft:0,vmul:c.isPlayer?1:c.skill,laneT:1.5,thr:0,brk:0,launch:0,spin:0,gear:0,skw:null});
+    Object.assign(c,{lane,fin:-1,boost:1,boostOn:false,draft:0,vmul:c.isPlayer?1:c.skill,laneT:1.5,thr:0,brk:0,launch:0,spin:0,gear:0,skw:null,oops:null,oopsT:0,defT:0,defMove:0,defCD:0,inZone:false});
   });
   const tags=$('tags'),bar=$('rBar');
-  for(const r of rivals){const el=document.createElement('span');el.textContent=r.name;el.style.setProperty('--c',PAINTS[r.paint]);tags.appendChild(el);r.tag=el}
+  for(const r of rivals){const el=document.createElement('span');el.textContent=r.name;const em=document.createElement('em');em.textContent=TRAITS[r.trait].name;el.appendChild(em);el.style.setProperty('--c',PAINTS[r.paint]);tags.appendChild(el);r.tag=el}
   for(const c of grid){const d=document.createElement('i');d.style.setProperty('--c',PAINTS[c.paint]);if(c.isPlayer)d.className='me';bar.appendChild(d);c.dot=d}
   race.gantries=[buildGantry(race.startI,'START','#17694a'),buildGantry(race.finishI,'FINISH','#15181c')];
   Object.assign(race,{state:'loading',t:0,place:0,newBest:false,order:grid.slice(),ww:0,cdHide:0,resT:0,lastN:4,lastFin:-1});
@@ -1057,14 +1064,34 @@ function rivalInputs(r,dt){
   let block=null;
   for(const o of [car,...rivals]){if(o===r)continue;const ds=o.prog-r.prog;if(ds>0&&ds<26&&Math.abs(o.lat-r.lat)<1.7&&(!block||ds<block.gap))block={gap:ds,v:o.v}}
   r.laneT-=dt;
+  const D=DIFF[S.diff]||DIFF.normal,T=TRAITS[r.trait]||TRAITS.steady,done=r.fin>=0;
+  // now and then a rival gets a bend wrong: runs wide onto the verge, or brakes far too early
+  if(r.oopsT>0){r.oopsT-=dt;if(r.oopsT<=0){if(r.oops==='wide'){r.lane=r.oopsLane;r.laneT=1}r.oops=null}}
+  else if(!r.isPlayer&&!done&&race.t>r.delay+3&&r.v>25&&r.onRoad&&Math.random()<dt*D.oops*T.oops){
+    let kk=0;for(let j=r.ri+10;j<=Math.min(P.length-1,r.ri+36);j+=2)if(Math.abs(P[j].k)>Math.abs(kk))kk=P[j].k;
+    if(Math.abs(kk)>.002){
+      r.oopsT=1.7;r.laneT=1.8;
+      if(Math.abs(kk)>.003&&Math.random()<.6){r.oops='wide';r.oopsLane=r.lane;r.lane=Math.sign(kk)*(HW+.9)}else r.oops='early';
+    }
+  }
+  // sit right behind a rival and it may move across to cover your line
+  const behind=r.prog-car.prog;
+  if(r.defT>0){
+    r.defT-=dt;r.defMove-=dt;
+    if(r.defMove<=0&&!r.oops){let L=LINES[0];for(const l of LINES)if(Math.abs(l-car.lat)<Math.abs(L-car.lat))L=l;if(L!==r.lane&&lineGap(r,L)>12){r.lane=L;r.laneT=1.2;r.defMove=1.2}}
+  }else{
+    r.defCD-=dt;const inZone=behind>4&&behind<22&&car.fin<0&&!done&&race.t>r.delay+2;
+    if(inZone&&!r.inZone&&r.defCD<=0&&Math.random()<(T.def||D.def)){r.defT=3;r.defMove=.35;r.defCD=7}
+    r.inZone=inZone;
+  }
   if(r.laneT<=0&&block&&block.gap<24){
     let best=r.lane,bg=block.gap+6;
     for(const L of LINES){const g=lineGap(r,L);if(g>bg){bg=g;best=L}}
     if(best!==r.lane){r.lane=best;r.laneT=1.6}
-  }else if(r.laneT<=0&&!block&&Math.random()<dt*.06){const L=LINES[Math.random()*4|0];if(L!==r.lane&&lineGap(r,L)>30){r.lane=L;r.laneT=3}}
+  }else if(r.laneT<=0&&!block&&!T.calm&&r.defT<=0&&Math.random()<dt*.06){const L=LINES[Math.random()*4|0];if(L!==r.lane&&lineGap(r,L)>30){r.lane=L;r.laneT=3}}
   if((Math.abs(r.v)<2||r.roadD>14)&&race.t>r.delay+2){r.stuck+=dt;if(r.stuck>2.5){trackRoad(r);placeOn(r,r.ri+3,r.lane,false)}}else r.stuck=0;
-  const done=r.fin>=0;
-  return aiInputs(r,r.lane,r.corner,13,done?26:1e9,!done&&r.boostUse,block);
+  const cm=r.oops==='wide'?1.12:r.oops==='early'?.72:1;
+  return aiInputs(r,r.lane,r.corner*cm,T.brake||13,done?26:1e9,!done&&r.boostUse,block,T.eager);
 }
 let lastBump=0;
 function bumped(s){if(clock-lastBump<.22||s<1)return;lastBump=clock;thump(s);camS.shake=Math.min(.35,s*.04)}
@@ -1151,7 +1178,7 @@ function renderResults(){
   $('resSub').textContent=fmtRT(car.fin,2)+' over '+fmtDist(race.len)+' of '+S.seed+'.'+(race.newBest?' A new best on this road.':best?' Your best here: '+fmtRT(best,2)+'.':'');
   $('resTable').innerHTML=race.order.map((c,i)=>{
     const t=c.fin>=0?fmtRT(c.fin,2):'~'+fmtRT(race.t+(race.finishS-c.prog)/Math.max(c.v,15),1);
-    return `<tr class="${c.isPlayer?'me':''}"><td>${i+1}</td><td><i style="background:${PAINTS[c.paint]}"></i>${c.isPlayer?'You':c.name}</td><td>${t}</td></tr>`;
+    return `<tr class="${c.isPlayer?'me':''}"><td>${i+1}</td><td><i style="background:${PAINTS[c.paint]}"></i>${c.isPlayer?'You':c.name+'<small>'+TRAITS[c.trait].name+'</small>'}</td><td>${t}</td></tr>`;
   }).join('');
 }
 
@@ -1408,12 +1435,12 @@ function audioInit(){
   const pf=flt('highpass',1400),pg=G(0);noise().connect(pf);pf.connect(pg);pg.connect(sfx);
   const bf=flt('bandpass',1600,.8),bg=G(0);noise().connect(bf);bf.connect(bg);bg.connect(sfx);
   const sf=flt('bandpass',2500,1.6),sg=G(0);noise().connect(sf);sf.connect(sg);sg.connect(sfx);
-  const r1=c.createOscillator();r1.type='sawtooth';const r1f=flt('lowpass',650,1),r1g=G(0);r1.connect(r1f);r1f.connect(r1g);r1g.connect(sfx);r1.start();
+  const vox=[];for(let k=0;k<3;k++){const o=c.createOscillator();o.type='sawtooth';const f=flt('lowpass',650,1),g=G(0),p=c.createStereoPanner?c.createStereoPanner():null;o.connect(f);f.connect(g);if(p){g.connect(p);p.connect(sfx)}else g.connect(sfx);o.start();vox.push({o,g,p,who:null})}
   const L=c.sampleRate*3.2|0,ib=c.createBuffer(2,L,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ib.getChannelData(ch);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.6)}
   const conv=c.createConvolver();conv.buffer=ib;const rv=G(.6);conv.connect(rv);rv.connect(mus);
   const dly=c.createDelay(1);dly.delayTime.value=.44;const fb=G(.34),dOut=G(.35);dly.connect(fb);fb.connect(dly);dly.connect(dOut);dOut.connect(mus);dOut.connect(conv);
   const bus=G(1);bus.connect(mus);bus.connect(conv);
-  Object.assign(AU,{sfx,mus,nb,o1,o2,ef,eg,rf,rg,wg,pg,bg,sf,sg,r1,r1g,bus,dly,next:c.currentTime+.3,step:0,ci:0,scale:SCD});
+  Object.assign(AU,{sfx,mus,nb,o1,o2,ef,eg,rf,rg,wg,pg,bg,sf,sg,vox,bus,dly,next:c.currentTime+.3,step:0,ci:0,scale:SCD});
   setInterval(musicTick,120);
   document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend();else AU.ctx.resume()});
 }
@@ -1464,12 +1491,18 @@ function updateAudio(){
   AU.rg.gain.setTargetAtTime(on*Math.min(sp/30,1)*(car.onRoad?.05:.18),t,.1);AU.rf.frequency.setTargetAtTime(car.onRoad?320:900,t,.2);
   AU.wg.gain.setTargetAtTime(on*Math.min((sp/50)**2,1)*.08,t,.2);AU.pg.gain.setTargetAtTime(wx.rain*.05*(camS.mode==='hood'?1.4:1),t,.5);
   AU.bg.gain.setTargetAtTime(on*bst*.05,t,.08);
-  let nr=null,nd=3600;for(const r of rivals){const dx=r.x-car.x,dz=r.z-car.z,d=dx*dx+dz*dz;if(d<nd){nd=d;nr=r}}
-  if(nr){
-    const d=Math.sqrt(nd),dx=nr.x-car.x,dz=nr.z-car.z;
-    const rvx=Math.sin(nr.yaw)*nr.v-Math.sin(car.yaw)*car.v,rvz=Math.cos(nr.yaw)*nr.v-Math.cos(car.yaw)*car.v,clos=-(rvx*dx+rvz*dz)/Math.max(d,1);
-    AU.r1.frequency.setTargetAtTime(nr.rpm/60*st.cyl/2*(1+clamp(clos,-60,60)/340),t,.05);AU.r1g.gain.setTargetAtTime(on*.035*(1-d/60)**2,t,.1);
-  }else AU.r1g.gain.setTargetAtTime(0,t,.2);
+  // the three nearest rivals each keep their own voice, panned to where they are and bent by Doppler
+  const near=rivals.map(r=>[r,(r.x-car.x)**2+(r.z-car.z)**2]).filter(a=>a[1]<3600).sort((a,b)=>a[1]-b[1]).slice(0,3).map(a=>a[0]);
+  for(const v of AU.vox)if(v.who&&!near.includes(v.who))v.who=null;
+  for(const r of near)if(!AU.vox.some(v=>v.who===r)){const v=AU.vox.find(v=>!v.who);v.who=r;v.g.gain.setValueAtTime(0,t);v.o.frequency.setValueAtTime(r.rpm/60*VEH[r.veh].stats.cyl/2,t)}
+  const rx=-Math.cos(car.yaw),rz=Math.sin(car.yaw);
+  for(const v of AU.vox){
+    const r=v.who;if(!r){v.g.gain.setTargetAtTime(0,t,.2);continue}
+    const dx=r.x-car.x,dz=r.z-car.z,d=Math.max(Math.hypot(dx,dz),1);
+    const rvx=Math.sin(r.yaw)*r.v-Math.sin(car.yaw)*car.v,rvz=Math.cos(r.yaw)*r.v-Math.cos(car.yaw)*car.v,clos=-(rvx*dx+rvz*dz)/d;
+    v.o.frequency.setTargetAtTime(r.rpm/60*VEH[r.veh].stats.cyl/2*(1+clamp(clos,-60,60)/340),t,.05);v.g.gain.setTargetAtTime(on*.03*(1-Math.min(d,60)/60)**2,t,.1);
+    if(v.p)v.p.pan.setTargetAtTime(clamp(-(dx*rx+dz*rz)/d,-1,1)*.8,t,.1);
+  }
   AU.sfx.gain.setTargetAtTime(S.sfx,t,.1);AU.mus.gain.setTargetAtTime(S.music*.6,t,.3);
 }
 
