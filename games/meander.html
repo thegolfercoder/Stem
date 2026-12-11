@@ -35,6 +35,9 @@ body.started #paused{display:block}
 .cta .pri{background:#fff;color:#0d3b29;border-color:#fff}
 .cta button:hover{filter:brightness(1.1)}
 .cta small{display:block;font-weight:400;font-size:13px;opacity:.75;margin-top:-2px}
+.cbtn{display:block;width:100%;margin-top:10px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.09);font-weight:800;font-size:18px}
+.cbtn:hover{filter:brightness(1.1)}
+.cbtn small{display:block;font-weight:400;font-size:13px;opacity:.75;margin-top:-2px}
 h2{font-size:13px;font-weight:600;color:var(--mut);margin:22px 0 8px}
 .veh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .veh button{min-height:64px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;line-height:1.2}
@@ -100,6 +103,10 @@ body.racing #race{display:block}
 .rbar i.me{width:14px;height:14px;margin:-7px 0 0 -7px;box-shadow:0 0 0 2.5px #fff;z-index:2}
 .rbar .fin{position:absolute;right:-6px;top:50%;width:8px;height:16px;margin-top:-8px;border-radius:2px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/8px 8px}
 #rLeft{font-size:13px;color:var(--mut)}
+.rrow{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:10px;align-items:baseline}
+#rLeft{white-space:nowrap}
+#rGhost{font-size:13px;color:#a9dcff;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rGhost.ahead{color:#8de0a6}#rGhost.behind{color:#ffc27a}
 #rList{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:13px;display:grid;gap:3px}
 #rList li{display:grid;grid-template-columns:14px 10px minmax(0,1fr) auto;gap:7px;align-items:center;color:var(--mut)}
 #rList li i{width:10px;height:10px;border-radius:3px}
@@ -130,6 +137,11 @@ body.racing #race{display:block}
 #resTable{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:15px}
 #resTable td{padding:7px 4px;border-top:1px solid var(--line)}
 #resTable td:first-child{width:30px;font-weight:800}
+#resTable th{font-size:12px;font-weight:600;color:var(--mut);text-align:left;padding:0 4px 4px}
+#resTable .n{text-align:right;font-variant-numeric:tabular-nums}
+#resTable td.n.p{color:#8de0a6}
+#resNote:empty{display:none}
+#resNote{margin:-8px 0 16px;color:var(--ink)}
 #resTable small,#tags span em{font-style:normal;font-weight:400;color:var(--mut);margin-left:6px;font-size:12px}
 #tags span em{font-size:11px}
 #resTable td:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -151,7 +163,7 @@ body:not(.playing) #hud,body:not(.playing) #tools,body:not(.playing) #touch,body
 body.boosting #touch #tN{border-color:#8fe3ff}
 #touch button.on{background:rgba(255,255,255,.32)}
 @media (pointer:coarse){#touch{display:block}#hud{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 120px)}#hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 222px)}}
-@media (max-width:600px){body.ongrid #tags{display:none}#cd{top:calc(max(14px,env(safe-area-inset-top)) + 118px);transform:translate(-50%,0)}#rList{display:none}body.racing #sign{display:none}#rPos{font-size:32px}#cdn{font-size:56px}#sign{top:calc(max(14px,env(safe-area-inset-top)) + 56px)}#menu{align-items:flex-end;background:linear-gradient(0deg,rgba(4,10,8,.7),rgba(4,10,8,0) 70%)}.panel{max-height:76vh;padding:20px}#spd{font-size:46px}#sign b{font-size:20px}#tools button{padding:0 12px}}
+@media (max-width:600px){#results .plate span{font-size:32px;padding:8px 18px 3px}#results .tag{margin:10px 0 10px;font-size:15px}#resTable{font-size:14px;margin-bottom:12px}#resTable td{padding:5px 4px}#resNote{margin:-4px 0 12px}#resTable.ch small{display:none}body.ongrid #tags{display:none}#cd{top:calc(max(14px,env(safe-area-inset-top)) + 130px);transform:translate(-50%,0)}#rList{display:none}body.racing #sign{display:none}#rPos{font-size:32px}#cdn{font-size:56px}#sign{top:calc(max(14px,env(safe-area-inset-top)) + 56px)}#menu{align-items:flex-end;background:linear-gradient(0deg,rgba(4,10,8,.7),rgba(4,10,8,0) 70%)}.panel{max-height:76vh;padding:20px}#spd{font-size:46px}#sign b{font-size:20px}#tools button{padding:0 12px}}
 @media (prefers-reduced-motion:reduce){#sign,#menu,#hint,#hud,#tools,#race,#draft{transition:none}}
 </style>
 </head>
@@ -177,7 +189,7 @@ body.boosting #touch #tN{border-color:#8fe3ff}
 <div id="race">
   <div class="rtop"><div><b id="rPos">6</b><span id="rOf">/6</span></div><span id="rTime">0:00.0</span></div>
   <div class="rbar" id="rBar"><b class="fin"></b></div>
-  <div id="rLeft"></div>
+  <div class="rrow"><span id="rLeft"></span><span id="rGhost"></span></div>
   <ol id="rList"></ol>
 </div>
 <div id="cd" aria-live="assertive"><div id="lamps"><i></i><i></i><i></i></div><b id="cdn"></b><div id="rev"><span>Revs</span><span class="rb"><b id="revF"></b></span></div><small id="cdt"></small></div>
@@ -188,6 +200,7 @@ body.boosting #touch #tN{border-color:#8fe3ff}
     <div class="plate"><span id="resTitle">1st place</span></div>
     <p class="tag" id="resSub"></p>
     <table id="resTable"></table>
+    <p class="small" id="resNote"></p>
     <div class="cta">
       <button id="again" class="pri">Race again<small>same road</small></button>
       <button id="newTrack">New road<small>fresh route</small></button>
@@ -213,15 +226,18 @@ body.boosting #touch #tN{border-color:#8fe3ff}
       <button id="go" class="pri">Race<small>Grand tour · 8 km</small></button>
       <button id="cr">Free drive<small>no clock, just road</small></button>
     </div>
+    <button id="champ" class="cbtn">Championship<small>four roads, points for the top six</small></button>
     <button id="quit" class="link" hidden>Leave the race and drive freely</button>
+    <button id="champEnd" class="link" hidden>Abandon the championship</button>
     <p class="small" id="load"><span>Paving the road</span><i><b id="lbar"></b></i></p>
     <h2>Race</h2>
     <div class="grid">
       <label class="wide">Distance<select id="rdist"><option value="sprint">Sprint</option><option value="gp">Grand tour</option><option value="endurance">Long haul</option></select></label>
       <label>Rivals<select id="diff"><option value="easy">Relaxed</option><option value="normal">Even</option><option value="hard">Fierce</option></select></label>
       <label>Steering help<select id="assist"><option value="strong">Strong</option><option value="light">Light</option><option value="off">Off</option></select></label>
+      <label>Ghost<select id="ghost"><option value="on">Best run</option><option value="off">Off</option></select></label>
     </div>
-    <p class="small">Strong help steers through bends and brakes for them. Light only nudges the steering. Off leaves it all to you and lets you roam past the verge in free drive. Rivals always get the same car performance as you.</p>
+    <p class="small">Strong help steers through bends and brakes for them. Light only nudges the steering. Off leaves it all to you and lets you roam past the verge in free drive. Rivals always get the same car performance as you. The ghost replays your best run on this road, distance and car.</p>
     <p class="small" id="best"></p>
     <h2>Vehicle</h2>
     <div id="veh" class="veh"></div>
@@ -279,7 +295,7 @@ const V3=THREE.Vector3, Col=THREE.Color;
 const W1=['amber','quiet','silver','long','hollow','misty','golden','lazy','north','wild','paper','velvet','copper','slow','blue','open'];
 const W2=['valley','ridge','meadow','pass','creek','harbor','canyon','pine','dune','fjord','orchard','summit','lantern','river','prairie','cove'];
 const randomSeed=()=>W1[Math.random()*16|0]+'-'+W2[Math.random()*16|0]+'-'+(10+(Math.random()*90|0));
-const S={veh:0,paint:0,time:'cycle',weather:'auto',quality:'medium',units:'kmh',music:.55,sfx:.8,seed:'',odo:0,cruise:90,rdist:'gp',diff:'normal',assist:'strong',best:{}};
+const S={veh:0,paint:0,time:'cycle',weather:'auto',quality:'medium',units:'kmh',music:.55,sfx:.8,seed:'',odo:0,cruise:90,rdist:'gp',diff:'normal',assist:'strong',ghost:'on',best:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('meander.v1')||'{}'))}catch(e){}
 if(!S.seed)S.seed=randomSeed();
 if(!S.best||typeof S.best!=='object')S.best={};
@@ -1009,20 +1025,20 @@ function buildGantry(i,text,bg){
   strip.position.y=.05;strip.rotation.x=-Math.atan2(b.y-a.y,b.s-a.s);strip.receiveShadow=true;g.add(strip);
   scene.add(g);return g;
 }
-function startRace(){
-  endRace();
-  const len=RACE_D[S.rdist]||8000,D=DIFF[S.diff]||DIFF.normal;
+function rivalSpecs(rr){
+  const D=DIFF[S.diff]||DIFF.normal,names=shuffle(NAMES.slice(),rr),paints=shuffle(PAINTS.map((_,i)=>i).filter(i=>i!==S.paint),rr),sp=[];
+  for(let k=0;k<5;k++){const q=rr();sp.push({name:names[k],veh:Math.floor(rr()*3),paint:paints[k],skill:lerp(D.sk[0],D.sk[1],q),corner:D.corner*(.88+q*.16+rr()*.06),delay:.15+(1-q)*.6+rr()*.35})}
+  const tk=shuffle(['late','def','boost','steady',['late','def','boost','steady'][rr()*4|0]],rr);
+  sp.forEach((o,k)=>{const T=TRAITS[tk[k]];o.trait=tk[k];o.corner*=T.corner||1;o.boostUse=D.boost||!!T.eager});
+  return sp;
+}
+function startRace(ch){
+  endRace();race.champ=!!ch&&!!champ&&!champ.done;
+  const len=RACE_D[S.rdist]||8000;
   race.len=len;race.startS=P[race.startI].s;race.finishS=race.startS+len;race.finishI=race.startI+Math.round(len/DS);
   extendRoad(race.finishS+800);
-  const rr=mulberry32((seedNum^hashStr(S.rdist+'|'+S.diff))>>>0);
-  const names=shuffle(NAMES.slice(),rr),paints=shuffle(PAINTS.map((_,i)=>i).filter(i=>i!==S.paint),rr);
-  rivals=[];
-  for(let k=0;k<5;k++){
-    const q=rr(),r=newRacer({name:names[k],veh:Math.floor(rr()*3),paint:paints[k],skill:lerp(D.sk[0],D.sk[1],q),corner:D.corner*(.88+q*.16+rr()*.06),delay:.15+(1-q)*.6+rr()*.35,boostUse:D.boost});
-    r.model=buildCar(r.veh,PAINTS[r.paint],false);scene.add(r.model.root);rivals.push(r);
-  }
-  const tk=shuffle(['late','def','boost','steady',['late','def','boost','steady'][rr()*4|0]],rr);
-  rivals.forEach((r,k)=>{const T=TRAITS[tk[k]];r.trait=tk[k];r.corner*=T.corner||1;r.boostUse=D.boost||!!T.eager});
+  const specs=race.champ?champ.rivals:rivalSpecs(mulberry32((seedNum^hashStr(S.rdist+'|'+S.diff))>>>0));
+  rivals=specs.map(o=>{const r=newRacer(Object.assign({},o));r.model=buildCar(r.veh,PAINTS[r.paint],false);scene.add(r.model.root);return r});
   rivals.sort((a,b)=>b.skill-a.skill);
   const grid=[...rivals,car];
   grid.forEach((c,k)=>{
@@ -1033,6 +1049,7 @@ function startRace(){
   for(const r of rivals){const el=document.createElement('span');el.textContent=r.name;const em=document.createElement('em');em.textContent=TRAITS[r.trait].name;el.appendChild(em);el.style.setProperty('--c',PAINTS[r.paint]);tags.appendChild(el);r.tag=el}
   for(const c of grid){const d=document.createElement('i');d.style.setProperty('--c',PAINTS[c.paint]);if(c.isPlayer)d.className='me';bar.appendChild(d);c.dot=d}
   race.gantries=[buildGantry(race.startI,'START','#17694a'),buildGantry(race.finishI,'FINISH','#15181c')];
+  recReset();loadGhost();
   Object.assign(race,{state:'loading',t:0,place:0,newBest:false,order:grid.slice(),ww:0,cdHide:0,resT:0,lastN:4,lastFin:-1});
   setAuto(false,true);document.body.classList.add('racing','ongrid');
   if(camS.mode==='cine')camS.mode='chase';camS.snap=true;camS.shot=-1;
@@ -1043,9 +1060,9 @@ function startRace(){
 }
 function endRace(){
   for(const r of rivals)disposeModel(r.model);rivals=[];
-  for(const g of race.gantries)disposeGroup(g);race.gantries=[];
+  for(const g of race.gantries)disposeGroup(g);race.gantries=[];dropGhost();
   $('tags').innerHTML='';for(const d of $('rBar').querySelectorAll('i'))d.remove();car.dot=null;
-  race.state='none';race.resT=0;car.draft=0;car.fin=-1;car.vmul=1;
+  race.state='none';race.resT=0;race.champ=false;race.cres=null;car.draft=0;car.fin=-1;car.vmul=1;
   document.body.classList.remove('racing','ongrid');$('cd').classList.remove('show','rev');hideResults();
 }
 const LINES=[-3.3,-1.1,1.1,3.3];
@@ -1121,7 +1138,7 @@ function collide(){
 }
 function playerFinished(){
   race.place=race.order.indexOf(car)+1;
-  const k=bestKey(),b=S.best[k];race.newBest=!b||car.fin<b;if(race.newBest){S.best[k]=car.fin;save()}
+  const k=bestKey(),b=S.best[k];race.newBest=!b||car.fin<b;if(race.newBest){S.best[k]=car.fin;save();saveGhost(k,car.fin)}
   race.state='finished';race.resT=1.6;setAuto(true,true);chime();
   showSign(race.place===1?'You won':ord(race.place)+' place',fmtRT(car.fin,2)+(race.newBest?' · New best':''));
 }
@@ -1149,6 +1166,7 @@ function updateRace(dt){
     return;
   }
   race.t+=dt;
+  if(car.fin<0)recTick();
   if(race.cdHide>0){race.cdHide-=dt;if(race.cdHide<=0)$('cd').classList.remove('show')}
   for(const c of all){
     let tg=0;
@@ -1167,6 +1185,7 @@ function updateRace(dt){
   if(race.resOpen){race.resR-=dt;if(race.resR<=0){race.resR=.5;renderResults()}}
 }
 function showResults(){
+  if(race.champ&&!race.cres)champAward();
   renderResults();$('sign').classList.remove('show');signT=0;$('results').classList.add('show');document.body.classList.add('resopen');race.resOpen=true;race.resR=.5;
   camS.mode='cine';camS.shot=-1;camS.snap=true;
   setTimeout(()=>{if(race.resOpen)$('again').focus({preventScroll:true})},60);
@@ -1174,12 +1193,125 @@ function showResults(){
 function hideResults(){$('results').classList.remove('show');document.body.classList.remove('resopen');race.resOpen=false}
 function renderResults(){
   $('resTitle').textContent=race.place===1?'You won':ord(race.place)+' place';
+  $('resTable').classList.toggle('ch',!!race.cres);$('toFree').hidden=!!race.cres;
+  if(race.cres){renderChamp();return}
+  $('resNote').textContent='';$('again').innerHTML='Race again<small>same road</small>';$('newTrack').innerHTML='New road<small>fresh route</small>';
   const best=S.best[bestKey()];
   $('resSub').textContent=fmtRT(car.fin,2)+' over '+fmtDist(race.len)+' of '+S.seed+'.'+(race.newBest?' A new best on this road.':best?' Your best here: '+fmtRT(best,2)+'.':'');
   $('resTable').innerHTML=race.order.map((c,i)=>{
     const t=c.fin>=0?fmtRT(c.fin,2):'~'+fmtRT(race.t+(race.finishS-c.prog)/Math.max(c.v,15),1);
     return `<tr class="${c.isPlayer?'me':''}"><td>${i+1}</td><td><i style="background:${PAINTS[c.paint]}"></i>${c.isPlayer?'You':c.name+'<small>'+TRAITS[c.trait].name+'</small>'}</td><td>${t}</td></tr>`;
   }).join('');
+}
+
+/* ---------------- championship ---------------- */
+// four roads with the same five rivals; points for the top six; saved after every race so a closed tab can carry on
+const CKEY='meander.champ',PTS=[10,7,5,3,2,1],CHN=4;
+let champ=null;
+try{const c=JSON.parse(localStorage.getItem(CKEY)||'null');if(c&&Array.isArray(c.seeds)&&c.seeds.length===CHN&&Array.isArray(c.rivals)&&c.rivals.length===5&&c.pts&&Array.isArray(c.results))champ=c}catch(e){}
+const saveChamp=()=>{try{if(champ)localStorage.setItem(CKEY,JSON.stringify(champ));else localStorage.removeItem(CKEY)}catch(e){}};
+function champNew(){
+  const seeds=[S.seed];while(seeds.length<CHN){const s=randomSeed();if(!seeds.includes(s))seeds.push(s)}
+  const rivalsC=rivalSpecs(mulberry32((hashStr(seeds.join('|'))^hashStr(S.rdist+'|'+S.diff))>>>0));
+  champ={seeds,round:0,rdist:S.rdist,diff:S.diff,rivals:rivalsC,pts:{You:0},results:[],done:false};
+  for(const r of rivalsC)champ.pts[r.name]=0;
+  saveChamp();champGo();
+}
+function champGo(){
+  if(!champ||champ.done)return champNew();
+  S.rdist=champ.rdist;S.diff=champ.diff;$('rdist').value=S.rdist;$('diff').value=S.diff;
+  const first=startPlay(),sd=champ.seeds[champ.round];
+  if(S.seed!==sd){S.seed=sd;seedEl.value=sd;save();initWorld()}
+  startRace(true);if(first)race.firstHint=true;
+}
+function champEnd(){champ=null;saveChamp();renderCTA()}
+// standings: most points first, then the better run of places
+function champTable(c){
+  const sum={};for(const r of c.results)for(const [i,e] of r.round.entries())sum[e.name]=(sum[e.name]||0)+i;
+  return Object.keys(c.pts).sort((a,b)=>c.pts[b]-c.pts[a]||sum[a]-sum[b]);
+}
+function champAward(){
+  // anyone still out on the road gets the time they are on course for, so the points are final when the card opens
+  const est=c=>c.fin>=0?c.fin:race.t+(race.finishS-c.prog)/Math.max(c.v,15);
+  const order=[car,...rivals].map(c=>({c,t:est(c)})).sort((a,b)=>a.t-b.t);
+  const round=order.map((o,i)=>({name:o.c.isPlayer?'You':o.c.name,paint:o.c.paint,trait:o.c.isPlayer?'':o.c.trait,t:o.t,fin:o.c.fin>=0,pts:PTS[i]||0}));
+  for(const e of round)champ.pts[e.name]=(champ.pts[e.name]||0)+e.pts;
+  champ.results.push({seed:S.seed,round});champ.round++;champ.done=champ.round>=CHN;
+  race.cres={round,no:champ.round,done:champ.done};
+  if(champ.done){const fin=champ;champ=null;saveChamp();race.cfinal=fin}else{race.cfinal=null;saveChamp()}
+}
+function renderChamp(){
+  const R=race.cres,c=R.done?race.cfinal:champ,me=R.round.find(e=>e.name==='You'),tbl=champTable(c);
+  const pos=tbl.indexOf('You')+1,lead=tbl[0],gap=c.pts[lead]-c.pts.You,second=tbl[1];
+  const dot=n=>{const e=R.round.find(x=>x.name===n);const pt=e?e.paint:S.paint;return `<i style="background:${PAINTS[pt]}"></i>`};
+  if(R.done){
+    $('resTitle').textContent=pos===1?'Champion':ord(pos)+' overall';
+    $('resSub').textContent='Final round: '+ord(race.place)+' place, +'+me.pts+' points. Four roads, '+c.pts.You+' points in all.';
+    $('resTable').innerHTML='<tr><th></th><th>Championship</th><th class="n">Points</th></tr>'+tbl.map((n,i)=>`<tr class="${n==='You'?'me':''}"><td>${i+1}</td><td>${dot(n)}${n}</td><td class="n">${c.pts[n]}</td></tr>`).join('');
+    $('resNote').textContent=pos===1?'You took the title by '+(c.pts.You-c.pts[second])+' point'+(c.pts.You-c.pts[second]===1?'':'s')+'.':lead+' took the title, '+gap+' point'+(gap===1?'':'s')+' clear of you.';
+    $('again').innerHTML='New championship<small>four fresh roads</small>';$('newTrack').innerHTML='Free drive<small>no clock, just road</small>';
+  }else{
+    $('resSub').textContent='Championship race '+R.no+' of '+CHN+' on '+S.seed+'. '+fmtRT(car.fin,2)+', +'+me.pts+' points.';
+    $('resTable').innerHTML='<tr><th></th><th>Race '+R.no+'</th><th class="n">Time</th><th class="n">Pts</th><th class="n">Total</th></tr>'+R.round.map((e,i)=>
+      `<tr class="${e.name==='You'?'me':''}"><td>${i+1}</td><td>${dot(e.name)}${e.name}${e.trait?'<small>'+TRAITS[e.trait].name+'</small>':''}</td><td class="n">${e.fin?'':'~'}${fmtRT(e.t,e.fin?2:1)}</td><td class="n p">${e.pts?'+'+e.pts:''}</td><td class="n">${c.pts[e.name]}</td></tr>`).join('');
+    const left=CHN-R.no;
+    $('resNote').textContent=(pos===1?'You lead the championship by '+(c.pts.You-c.pts[second])+' point'+(c.pts.You-c.pts[second]===1?'':'s'):'You are '+ord(pos)+' in the championship, '+gap+' point'+(gap===1?'':'s')+' behind '+lead)+', with '+(left===1?'one race':left+' races')+' to go.';
+    $('again').innerHTML='Next race<small>race '+(R.no+1)+' of '+CHN+', a new road</small>';$('newTrack').innerHTML='Leave for now<small>progress saved</small>';
+  }
+}
+
+/* ---------------- ghost ---------------- */
+// your best run per road, distance and car: distance along the road and offset from its centre every tenth of a second,
+// stored as 16-bit centimetre steps so even a long haul stays a few kilobytes
+const GKEY='meander.ghosts',GDT=.1;
+let ghosts={};try{const g=JSON.parse(localStorage.getItem(GKEY)||'{}');if(g&&typeof g==='object')ghosts=g}catch(e){}
+const rec={buf:[],next:0,last:0};
+const ghost={prog:null,lat:null,t:0,model:null};
+const ghostCarMat=new THREE.MeshLambertMaterial({color:0x9fdcff,emissive:0x1d3b52,transparent:true,opacity:.34,depthWrite:false});
+function encGhost(a){const b=new Uint8Array(new Int16Array(a).buffer);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
+function decGhost(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Int16Array(u.buffer,0,u.length>>1)}
+function recReset(){rec.buf=[];rec.next=0;rec.last=0}
+function recTick(){
+  while(race.t>=rec.next&&rec.buf.length<60000){
+    const pc=Math.round((car.prog-race.startS)*100),d=clamp(pc-rec.last,-32767,32767);rec.last+=d;
+    rec.buf.push(d,clamp(Math.round(car.lat*100),-32767,32767));rec.next+=GDT;
+  }
+}
+function saveGhost(k,t){
+  recTick();ghosts[k]={t,d:encGhost(rec.buf),at:Date.now()};
+  const ks=Object.keys(ghosts).sort((a,b)=>(ghosts[b].at||0)-(ghosts[a].at||0));for(const x of ks.slice(12))delete ghosts[x];
+  for(let n=0;n<12;n++){try{localStorage.setItem(GKEY,JSON.stringify(ghosts));break}catch(e){const old=Object.keys(ghosts).sort((a,b)=>(ghosts[a].at||0)-(ghosts[b].at||0));if(old.length<=1)break;delete ghosts[old[0]]}}
+}
+// the ghost wears one shared material, so only its geometry is freed
+function dropGhost(){const M=ghost.model;if(M){scene.remove(M.root);M.root.traverse(o=>{if(o.geometry)o.geometry.dispose()})}ghost.model=null;ghost.prog=null}
+function loadGhost(){
+  dropGhost();const g=ghosts[bestKey()];if(S.ghost==='off'||!g||!g.d)return;
+  let a;try{a=decGhost(g.d)}catch(e){return}
+  const n=a.length>>1;if(n<2)return;
+  ghost.prog=new Float32Array(n);ghost.lat=new Float32Array(n);let c=0;
+  for(let i=0;i<n;i++){c+=a[i*2];ghost.prog[i]=c/100;ghost.lat[i]=a[i*2+1]/100}
+  ghost.t=g.t;ghost.model=buildCar(S.veh,PAINTS[S.paint],false);
+  ghost.model.root.traverse(o=>{if(o.isMesh){if(o.material!==ghostCarMat)o.material.dispose();o.material=ghostCarMat;o.castShadow=false}});
+  ghost.model.root.renderOrder=2;ghost.model.root.visible=false;scene.add(ghost.model.root);
+}
+function updateGhost(){
+  const M=ghost.model;if(!M)return;
+  const live=race.state==='countdown'||race.state==='running',f=race.state==='running'?race.t/GDT:0,n=ghost.prog.length;
+  if(!live||f>n-1+5){M.root.visible=false;return}
+  const i=Math.min(Math.floor(f),n-2),t=Math.min(f-i,1),gs=lerp(ghost.prog[i],ghost.prog[i+1],t),gl=lerp(ghost.lat[i],ghost.lat[i+1],t);
+  const q=clamp((race.startS+gs)/DS,0,P.length-1.001),j=Math.floor(q),u=q-j,A=P[j],B=P[j+1];
+  const th=A.th+wrapA(B.th-A.th)*u,px=lerp(A.x,B.x,u),pz=lerp(A.z,B.z,u),x=px-Math.cos(th)*gl,z=pz+Math.sin(th)*gl;
+  const ds=ghost.prog[i+1]-ghost.prog[i],dl=ghost.lat[i+1]-ghost.lat[i];
+  const y=Math.abs(gl)<HW+SH?lerp(A.y,B.y,u)+.02:groundAt(x,z);
+  const R=M.root;R.visible=true;R.position.set(x,y,z);R.rotation.set(-Math.atan2(B.y-A.y,DS),th-(ds>.05?Math.atan(dl/ds):0),0);
+  for(const w of M.wheels)w.sp.rotation.x+=ds*10*(1/60)/w.r;
+}
+// when did the ghost pass the spot you are at now? positive means it got there first
+function ghostGap(){
+  const p=ghost.prog;if(!p)return null;const at=car.prog-race.startS;if(at<=p[0])return null;
+  if(at>=p[p.length-1])return race.t-ghost.t;
+  let lo=0,hi=p.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(p[m]<at)lo=m;else hi=m}
+  return race.t-(lo+(at-p[lo])/Math.max(p[hi]-p[lo],1e-3))*GDT;
 }
 
 /* ---------------- time, sky, weather ---------------- */
@@ -1586,6 +1718,9 @@ function updateRaceHUD(){
   $('rPos').textContent=all.indexOf(car)+1;$('rOf').textContent='/'+all.length;
   $('rTime').textContent=fmtRT(held?0:car.fin>=0?car.fin:race.t,1);
   $('rLeft').textContent=car.fin>=0?'Finished':fmtDist(Math.max(0,race.finishS-Math.max(car.prog,race.startS)))+' to go';
+  const gEl=$('rGhost');let gt='',gc='';
+  if(ghost.prog){if(held||race.t<1)gt='Ghost '+fmtRT(ghost.t,1);else{const g=car.fin>=0?car.fin-ghost.t:ghostGap();if(g!==null){gt='Ghost '+(g>0?'+':'−')+Math.abs(g).toFixed(1)+'s';gc=g>0?'behind':'ahead'}}}
+  if(gEl.textContent!==gt)gEl.textContent=gt;if(gEl.className!==gc)gEl.className=gc;
   for(const c of all)if(c.dot)c.dot.style.left=(clamp((c.prog-race.startS)/race.len,0,1)*100).toFixed(2)+'%';
   $('rList').innerHTML=all.map((c,i)=>{
     let g;
@@ -1644,6 +1779,10 @@ function renderCTA(){
   if(live){$('go').innerHTML='Resume<small>back to the race</small>';$('cr').innerHTML='Restart<small>from the grid</small>'}
   else{$('go').innerHTML='Race<small>'+RACE_N[S.rdist]+' · '+fmtShort(RACE_D[S.rdist])+'</small>';$('cr').innerHTML=(started?'Keep driving':'Free drive')+'<small>no clock, just road</small>'}
   $('quit').hidden=!live;
+  const c=champ&&!champ.done?champ:null;
+  if(c){const t=champTable(c),p=t.indexOf('You')+1;$('champ').innerHTML='Continue championship<small>race '+(c.round+1)+' of '+CHN+' · '+c.pts.You+' pts, '+ord(p)+'</small>'}
+  else $('champ').innerHTML='Championship<small>four roads · '+RACE_N[S.rdist].toLowerCase()+' · points for the top six</small>';
+  $('champEnd').hidden=!c||race.champ&&live;
 }
 function showBest(){
   const b=S.best[bestKey()];
@@ -1652,10 +1791,12 @@ function showBest(){
 const fmtShort=m=>(S.units==='mph'?+(m/1609.34).toFixed(1)+' mi':+(m/1000).toFixed(1)+' km');
 function labelDist(){for(const o of $('rdist').options)o.textContent=RACE_N[o.value]+' · '+fmtShort(RACE_D[o.value])}
 $('go').onclick=()=>{if(raceLive())closeMenu();else raceNow()};
-$('cr').onclick=()=>{if(raceLive()){closeMenu();startRace()}else freeDrive()};
+$('cr').onclick=()=>{if(raceLive()){closeMenu();startRace(race.champ)}else freeDrive()};
 $('quit').onclick=()=>freeDrive();
-$('again').onclick=()=>startRace();
-$('newTrack').onclick=()=>{S.seed=randomSeed();seedEl.value=S.seed;save();initWorld();startRace()};
+$('again').onclick=()=>{if(race.cres)champGo();else startRace()};
+$('newTrack').onclick=()=>{if(race.cres){freeDrive();return}S.seed=randomSeed();seedEl.value=S.seed;save();initWorld();startRace()};
+$('champ').onclick=()=>champGo();
+$('champEnd').onclick=()=>{champEnd();hint('Championship abandoned',2)};
 $('toFree').onclick=()=>freeDrive();
 $('bCam').onclick=()=>cycleCam();$('bCruise').onclick=()=>setAuto(!auto);$('bMenu').onclick=()=>openMenu();
 function renderVeh(){
@@ -1668,7 +1809,7 @@ const bindSel=(id,k,fn)=>{const el=$(id);el.value=S[k];el.addEventListener('chan
 bindSel('tod','time',()=>{if(S.time!=='cycle')tod=TIMES[S.time]});
 bindSel('wx','weather',()=>{wx.fast=4;wx.timer=120});
 bindSel('gfx','quality',applyQuality);bindSel('units','units',()=>{labelDist();renderCTA();showBest()});bindSel('mus','music',()=>audioInit());bindSel('sfx','sfx');
-bindSel('rdist','rdist',()=>{renderCTA();showBest()});bindSel('diff','diff');bindSel('assist','assist');
+bindSel('rdist','rdist',()=>{renderCTA();showBest()});bindSel('diff','diff');bindSel('assist','assist');bindSel('ghost','ghost',()=>{if(raceLive())loadGhost()});
 const seedEl=$('seed');seedEl.value=S.seed;
 seedEl.addEventListener('change',()=>{const v=seedEl.value.trim().toLowerCase().slice(0,40);if(v&&v!==S.seed){S.seed=v;save();initWorld()}seedEl.value=S.seed});
 seedEl.addEventListener('keydown',e=>{if(e.key==='Enter')seedEl.blur()});
@@ -1710,7 +1851,7 @@ function frame(now){
       while(rem>1e-6){const h=Math.min(rem,1/90);stepCar(car,inp,h);for(let k=0;k<rivals.length;k++)stepCar(rivals[k],ri[k],h);if(rivals.length)collide();rem-=h}
     }
     poseCar(car,dt);for(const r of rivals)poseCar(r,dt);
-    updateRace(dt);updateFx(dt);
+    updateRace(dt);updateGhost();updateFx(dt);
   }
   let far=P[car.ri].s;for(const r of rivals)far=Math.max(far,r.prog);
   extendRoad(far+RA);
